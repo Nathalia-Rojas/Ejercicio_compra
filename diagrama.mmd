@@ -1,0 +1,103 @@
+flowchart TD
+  Start([Inicio])
+  WELCOME["Imprimir: Bienvenida y explicación"]
+  MOSTRAR_PRODUCTOS["Mostrar lista de productos y precios"]
+  INSTRUCCION["Instrucción: ingresar número de producto (0 para terminar)"]
+  INPUT_SELECTION["Leer selección del cliente"]
+  CHECK_ZERO{"¿Seleccion = '0'?"}
+  CHECK_VALID{"¿Número existe en productos?"}
+  ADD_CART["Agregar producto al carrito\n(append nombre)"]
+  MSG_ADDED["Imprimir: 'producto' agregado al carrito"]
+  MSG_ERROR["Imprimir: Error número inválido"]
+  LOOP_INPUT["Volver a pedir selección"]
+  AFTER_SELECTION["Fin selección -> Mostrar carrito"]
+  CART_EMPTY{"¿Carrito vacío?"}
+  SHOW_EMPTY["Imprimir: Tu carrito está vacío"]
+  SHOW_ITEMS["Listar cada item del carrito"]
+  ASK_FREQUENT["Preguntar: ¿Eres cliente frecuente? (si/no)"]
+  VALID_FREQUENT{"Respuesta válida 'si'/'no'?"}
+  SET_FREQ_YES["es_cliente_frecuente = True"]
+  SET_FREQ_NO["es_cliente_frecuente = False"]
+  ASK_PROMO["Preguntar: ¿Es día de promoción especial? (si/no)"]
+  VALID_PROMO{"Respuesta válida 'si'/'no'?"}
+  SET_PROMO_YES["es_dia_promocion_especial = True"]
+  SET_PROMO_NO["es_dia_promocion_especial = False"]
+  CALC_INIT["Inicializar total_compra_bruto=0.0\ncantidad_total_productos=0"]
+  LOOP_CART["Por cada producto en carrito:"]
+  FOUND_IN_PRICE{"¿Producto en precios_por_nombre?"}
+  ADD_PRICE["total_compra_bruto += precio\ncantidad_total_productos += 1"]
+  MSG_NOT_FOUND["Imprimir aviso producto no encontrado\n(no suma al total)"]
+  AFTER_LOOP["Fin acumulación de total y cantidad"]
+  CALC_DISCOUNTS["Inicializar descuento_acumulado_porcentaje = 0.0\nDESCUENTO_MAXIMO = 0.30"]
+  CHECK_QTY{"¿cantidad_total_productos > 10?"}
+  APPLY_QTY["descuento_acumulado += 0.10 (10%)"]
+  CHECK_FREQ{"¿es_cliente_frecuente == True?"}
+  APPLY_FREQ["descuento_acumulado += 0.05 (5%)"]
+  CHECK_AMOUNT{"¿total_compra_bruto > 500?"}
+  APPLY_AMOUNT["descuento_acumulado += 0.07 (7%)"]
+  CHECK_PROMO_DAY{"¿es_dia_promocion_especial == True?"}
+  APPLY_PROMO["descuento_acumulado += 0.15 (15%)"]
+  CHECK_MAX{"¿descuento_acumulado > DESCUENTO_MAXIMO (30%)?"}
+  SET_EXCEED["excede_maximo = True\ndescuento_final_aplicado = DESCUENTO_MAXIMO"]
+  SET_NOEXCEED["descuento_final_aplicado = descuento_acumulado\nexcede_maximo = False"]
+  CALC_MONTOS["monto_descontado = total_compra_bruto * descuento_final_aplicado\ntotal_final = total_compra_bruto - monto_descontado"]
+  PRINT_SUMMARY["Imprimir resumen:\n- Precio antes de descuentos\n- Descuento (si se limitó mostrar original)\n- Monto descontado\n- TOTAL A PAGAR"]
+  THANKS["Imprimir: Gracias por tu compra"]
+  End([Fin])
+
+  %% Flujo principal
+  Start --> WELCOME --> MOSTRAR_PRODUCTOS --> INSTRUCCION --> INPUT_SELECTION
+
+  %% Bucle selección
+  INPUT_SELECTION --> CHECK_ZERO
+  CHECK_ZERO -- Sí --> AFTER_SELECTION
+  CHECK_ZERO -- No --> CHECK_VALID
+  CHECK_VALID -- Sí --> ADD_CART --> MSG_ADDED --> LOOP_INPUT
+  CHECK_VALID -- No --> MSG_ERROR --> LOOP_INPUT
+
+  LOOP_INPUT --> INPUT_SELECTION
+
+  %% Después de terminar selección
+  AFTER_SELECTION --> CART_EMPTY
+  CART_EMPTY -- Sí --> SHOW_EMPTY --> ASK_FREQUENT
+  CART_EMPTY -- No --> SHOW_ITEMS --> ASK_FREQUENT
+
+  %% Cliente frecuente
+  ASK_FREQUENT --> VALID_FREQUENT
+  VALID_FREQUENT -- inválida --> ASK_FREQUENT
+  VALID_FREQUENT -- sí --> SET_FREQ_YES --> ASK_PROMO
+  VALID_FREQUENT -- no --> SET_FREQ_NO --> ASK_PROMO
+
+  %% Promoción especial
+  ASK_PROMO --> VALID_PROMO
+  VALID_PROMO -- inválida --> ASK_PROMO
+  VALID_PROMO -- sí --> SET_PROMO_YES --> CALC_INIT
+  VALID_PROMO -- no --> SET_PROMO_NO --> CALC_INIT
+
+  %% Cálculo total
+  CALC_INIT --> LOOP_CART
+  LOOP_CART --> FOUND_IN_PRICE
+  FOUND_IN_PRICE -- Sí --> ADD_PRICE --> LOOP_CART
+  FOUND_IN_PRICE -- No --> MSG_NOT_FOUND --> LOOP_CART
+  %% Al terminar el for (representado por salir del loop)
+  LOOP_CART --> AFTER_LOOP
+
+  AFTER_LOOP --> CALC_DISCOUNTS
+
+  CALC_DISCOUNTS --> CHECK_QTY
+  CHECK_QTY -- Sí --> APPLY_QTY --> CHECK_FREQ
+  CHECK_QTY -- No --> CHECK_FREQ
+
+  CHECK_FREQ -- Sí --> APPLY_FREQ --> CHECK_AMOUNT
+  CHECK_FREQ -- No --> CHECK_AMOUNT
+
+  CHECK_AMOUNT -- Sí --> APPLY_AMOUNT --> CHECK_PROMO_DAY
+  CHECK_AMOUNT -- No --> CHECK_PROMO_DAY
+
+  CHECK_PROMO_DAY -- Sí --> APPLY_PROMO --> CHECK_MAX
+  CHECK_PROMO_DAY -- No --> CHECK_MAX
+
+  CHECK_MAX -- Sí --> SET_EXCEED --> CALC_MONTOS
+  CHECK_MAX -- No --> SET_NOEXCEED --> CALC_MONTOS
+
+  CALC_MONTOS --> PRINT_SUMMARY --> THANKS --> End
